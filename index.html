@@ -46,34 +46,51 @@
     }
 
     html, body {
-      width: 100%;
-      height: 100%;
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: -webkit-fill-available;
+      height: 100dvh;
+      min-height: 100dvh;
       overflow: hidden;
       background: #0d0e11;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    .hidden { display: none !important; }
-
-    .viewport {
+    html:fullscreen,
+    html:-webkit-full-screen {
       width: 100%;
       height: 100%;
-      min-height: 100vh;
-      min-height: 100dvh;
+      background: #0d0e11;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Edge-to-edge viewport container (prevents letterboxing / black bars) */
+    .viewport,
+    #gameRoot {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: -webkit-fill-available;
+      height: 100dvh;
+      max-width: none;
+      max-height: none;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+      background: #0d0e11;
     }
 
     .app {
       position: relative;
       width: 100%;
       height: 100%;
+      max-width: none;
+      max-height: none;
       flex: 1 1 auto;
       min-height: 0;
       display: flex;
@@ -83,45 +100,36 @@
         radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
     }
 
-    /* Fullscreen Mode: 100% edge-to-edge with zero black bars or letterboxing */
+    /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari safe fallback) */
+    #gameRoot.pseudo-fullscreen,
     #gameRoot:fullscreen,
-    #gameRoot:-webkit-full-screen,
-    #gameRoot.pseudo-fullscreen {
+    #gameRoot:-webkit-full-screen {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      width: 100%;
+      width: 100vw;
       height: 100%;
       height: 100dvh;
       max-width: none;
       max-height: none;
-      margin: 0;
-      border: none;
-      border-radius: 0;
-      background: inherit;
       display: flex;
       flex-direction: column;
+      background: #0d0e11;
       overflow: hidden;
       opacity: 1;
       visibility: visible;
     }
-    #gameRoot.pseudo-fullscreen .app,
-    #gameRoot:fullscreen .app,
-    #gameRoot:-webkit-full-screen .app {
-      display: flex;
-      flex-direction: column;
+
+    /* Keep inner controls comfortably sized on wide desktop screens while felt stretches 100% */
+    .topbar-inner,
+    .dealer-zone,
+    .advisor-wrap,
+    .player-zone,
+    .footer {
       width: 100%;
-      height: 100%;
-      max-width: none;
-      max-height: none;
-      margin: 0;
-      border: none;
-      border-radius: 0;
-      overflow: hidden;
-      opacity: 1;
-      visibility: visible;
-      background:
-        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
     }
 
     /* ============================================================
@@ -337,7 +345,7 @@
     }
     .table-watermark {
       position: absolute;
-      top: 40%;
+      top: 38%;
       left: 50%;
       transform: translate(-50%, -50%);
       display: flex;
@@ -528,7 +536,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: max(10px, env(safe-area-inset-top)) 12px 8px 18px;
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px 18px;
       background: rgba(0, 0, 0, 0.56);
       border-bottom: 1px solid var(--panel-border);
       flex: 0 0 auto;
@@ -995,7 +1003,7 @@
     .btn {
       border: none;
       border-radius: 14px;
-      min-height: 54px;
+      min-height: 56px;
       padding: 12px 6px;
       font-size: 14px;
       font-weight: 900;
@@ -1466,26 +1474,6 @@
           }));
         } catch (_) {}
       }
-
-      // ============================================================
-      // 3. OPENING SPLASH HANDLER
-      // ============================================================
-      const splash = el('splashScreen');
-      const enterBtn = el('enterTableBtn');
-      let entered = false;
-      enterBtn.addEventListener('click', () => {
-        if (entered) return;
-        entered = true;
-        AudioFX.enter();
-        splash.classList.add('popping');
-        setTimeout(() => {
-          splash.classList.add('exiting');
-          setTimeout(() => {
-            splash.classList.add('hidden');
-            splash.style.pointerEvents = 'none';
-          }, 480);
-        }, 180);
-      });
 
       // ============================================================
       // 4. SHOE & HAND MATH
@@ -2313,6 +2301,21 @@
       // ============================================================
       // 8. EVENT LISTENERS
       // ============================================================
+      const enterBtn = el('enterTableBtn');
+      const splash = el('splashScreen');
+      if (enterBtn && splash) {
+        enterBtn.addEventListener('click', () => {
+          if (splash.classList.contains('popping')) return;
+          AudioFX.init();
+          AudioFX.enter();
+          splash.classList.add('popping');
+          setTimeout(() => {
+            splash.classList.add('exiting');
+            setTimeout(() => splash.classList.add('hidden'), 480);
+          }, 260);
+        });
+      }
+
       document.querySelectorAll('.chip').forEach((btn) => {
         btn.addEventListener('click', () => addChip(parseInt(btn.dataset.chip, 10)));
       });
@@ -2390,66 +2393,18 @@
 
       const fsBtn = el('fullscreenBtn');
       const fsIcon = el('fsIcon');
-      const gameRoot = el('gameRoot');
       function updateFsIcon(isFs) {
         fsBtn.classList.toggle('fs-active', isFs);
         fsIcon.innerHTML = isFs
           ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
           : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
       }
-      function repaintLayout() {
-        window.dispatchEvent(new Event('resize'));
-        void gameRoot.offsetHeight;
-      }
-      fsBtn.addEventListener('click', async () => {
-        const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        const isPseudoFs = gameRoot.classList.contains('pseudo-fullscreen');
-
-        if (isNativeFs || isPseudoFs) {
-          if (isNativeFs) {
-            try {
-              if (document.exitFullscreen) await document.exitFullscreen();
-              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-            } catch (_) {}
-          }
-          gameRoot.classList.remove('pseudo-fullscreen');
-          updateFsIcon(false);
-          repaintLayout();
-          return;
-        }
-
-        // Prefer native fullscreen on #gameRoot (never <html>), with safe pseudo-fullscreen fallback
-        const isAndroidWebView = /wv|Android.*Version\/\d+/i.test(navigator.userAgent || '');
-        if (!isAndroidWebView) {
-          try {
-            if (gameRoot.requestFullscreen) {
-              await gameRoot.requestFullscreen({ navigationUI: 'hide' });
-              updateFsIcon(true);
-              repaintLayout();
-              return;
-            }
-            if (gameRoot.webkitRequestFullscreen) {
-              gameRoot.webkitRequestFullscreen();
-              updateFsIcon(true);
-              repaintLayout();
-              return;
-            }
-          } catch (_) {}
-        }
-
-        gameRoot.classList.add('pseudo-fullscreen');
-        updateFsIcon(true);
-        repaintLayout();
-      });
-      document.addEventListener('fullscreenchange', () => {
-        const active = Boolean(document.fullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
-        updateFsIcon(active);
-        repaintLayout();
-      });
-      document.addEventListener('webkitfullscreenchange', () => {
-        const active = Boolean(document.webkitFullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
-        updateFsIcon(active);
-        repaintLayout();
+      fsBtn.addEventListener('click', () => {
+        const isFs = !document.body.classList.contains('is-fullscreen');
+        document.body.classList.toggle('is-fullscreen', isFs);
+        el('app').classList.toggle('pseudo-fullscreen', isFs);
+        updateFsIcon(isFs);
+        try { window.scrollTo(0, 0); } catch (_) {}
       });
 
       function refreshStatsModal() {
@@ -2469,7 +2424,7 @@
       el('closeStatsBtn').addEventListener('click', () => el('statsModal').classList.add('hidden'));
       el('closeStatsBtn2').addEventListener('click', () => el('statsModal').classList.add('hidden'));
       el('resetStatsBtn').addEventListener('click', () => resetBalanceToTenK(true));
-      el('bankruptResetBtn').addEventListener('click', () => resetBalanceToTenK(false));
+      el('bankruptResetBtn').addEventListener('click', () => resetBalanceToTenK(true));
 
       // ============================================================
       // 9. INIT
