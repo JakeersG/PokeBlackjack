@@ -46,14 +46,12 @@
     }
 
     html, body {
+      width: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      max-height: 100dvh;
       overflow: hidden;
-      background: var(--bg-outer);
+      background: #0d0e11;
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
@@ -62,32 +60,47 @@
 
     .viewport {
       width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      max-height: 100dvh;
-      overflow: hidden;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-outer);
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
     }
 
     .app {
       position: relative;
       width: 100%;
-    /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari safe fallback) */
+      height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+    }
+
+    /* Fullscreen Mode: 100% edge-to-edge with zero black bars or letterboxing */
+    #gameRoot:fullscreen,
+    #gameRoot:-webkit-full-screen,
     #gameRoot.pseudo-fullscreen {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      width: 100vw;
+      width: 100%;
+      height: 100%;
       height: 100dvh;
-      max-height: 100dvh;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      background: inherit;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-outer);
       overflow: hidden;
       opacity: 1;
       visibility: visible;
@@ -97,29 +110,18 @@
     #gameRoot:-webkit-full-screen .app {
       display: flex;
       flex-direction: column;
-      max-width: 100%;
       width: 100%;
       height: 100%;
-      max-height: 100%;
-      border-left: none;
-      border-right: none;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border: none;
+      border-radius: 0;
       overflow: hidden;
       opacity: 1;
       visibility: visible;
       background:
         radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
-    }
-    #gameRoot:fullscreen,
-    #gameRoot:-webkit-full-screen {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      height: 100%;
-      background: var(--bg-outer);
-      opacity: 1;
-      visibility: visible;
     }
 
     /* ============================================================
@@ -526,7 +528,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: max(8px, env(safe-area-inset-top)) 12px 8px 18px;
+      padding: max(10px, env(safe-area-inset-top)) 12px 8px 18px;
       background: rgba(0, 0, 0, 0.56);
       border-bottom: 1px solid var(--panel-border);
       flex: 0 0 auto;
@@ -922,7 +924,7 @@
     .footer {
       position: relative;
       z-index: 20;
-      padding: 0 12px max(12px, env(safe-area-inset-bottom));
+      padding: 0 12px max(10px, env(safe-area-inset-bottom));
       flex: 0 0 auto;
     }
 
@@ -1095,7 +1097,7 @@
   </style>
 </head>
 <body>
-  <div class="viewport" id="gameRoot">
+  <div class="viewport">
     <div class="app" id="app">
 
       <!-- 1. Team Rocket Opening Splash Screen -->
@@ -2395,6 +2397,10 @@
           ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
           : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
       }
+      function repaintLayout() {
+        window.dispatchEvent(new Event('resize'));
+        void gameRoot.offsetHeight;
+      }
       fsBtn.addEventListener('click', async () => {
         const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
         const isPseudoFs = gameRoot.classList.contains('pseudo-fullscreen');
@@ -2408,6 +2414,7 @@
           }
           gameRoot.classList.remove('pseudo-fullscreen');
           updateFsIcon(false);
+          repaintLayout();
           return;
         }
 
@@ -2418,11 +2425,13 @@
             if (gameRoot.requestFullscreen) {
               await gameRoot.requestFullscreen({ navigationUI: 'hide' });
               updateFsIcon(true);
+              repaintLayout();
               return;
             }
             if (gameRoot.webkitRequestFullscreen) {
               gameRoot.webkitRequestFullscreen();
               updateFsIcon(true);
+              repaintLayout();
               return;
             }
           } catch (_) {}
@@ -2430,14 +2439,17 @@
 
         gameRoot.classList.add('pseudo-fullscreen');
         updateFsIcon(true);
+        repaintLayout();
       });
       document.addEventListener('fullscreenchange', () => {
         const active = Boolean(document.fullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
         updateFsIcon(active);
+        repaintLayout();
       });
       document.addEventListener('webkitfullscreenchange', () => {
         const active = Boolean(document.webkitFullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
         updateFsIcon(active);
+        repaintLayout();
       });
 
       function refreshStatsModal() {
