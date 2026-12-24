@@ -75,51 +75,51 @@
     .app {
       position: relative;
       width: 100%;
-      max-width: 440px;
-      height: 100vh;
-      height: 100dvh;
-      max-height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
-      border-left: 1px solid rgba(255, 255, 255, 0.08);
-      border-right: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 0 44px rgba(0, 0, 0, 0.85);
-      transform: translateZ(0);
-    }
-
-    /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari fallback) */
-    :fullscreen, ::backdrop {
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      max-height: 100dvh;
-      overflow: hidden;
-      background: var(--bg-outer);
-    }
-    :fullscreen .viewport,
-    body.pseudo-fullscreen .viewport {
+    /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari safe fallback) */
+    #gameRoot.pseudo-fullscreen {
       position: fixed;
       inset: 0;
       z-index: 9999;
       width: 100vw;
-      height: 100vh;
       height: 100dvh;
       max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-outer);
       overflow: hidden;
+      opacity: 1;
+      visibility: visible;
     }
-    :fullscreen .app,
-    body.pseudo-fullscreen .app {
+    #gameRoot.pseudo-fullscreen .app,
+    #gameRoot:fullscreen .app,
+    #gameRoot:-webkit-full-screen .app {
+      display: flex;
+      flex-direction: column;
       max-width: 100%;
       width: 100%;
-      height: 100vh;
-      height: 100dvh;
-      max-height: 100dvh;
+      height: 100%;
+      max-height: 100%;
       border-left: none;
       border-right: none;
       overflow: hidden;
+      opacity: 1;
+      visibility: visible;
+      background:
+        radial-gradient(ellipse at 50% 42%, var(--felt-core) 0%, var(--felt-mid) 56%, var(--felt-edge) 100%);
+    }
+    #gameRoot:fullscreen,
+    #gameRoot:-webkit-full-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-outer);
+      opacity: 1;
+      visibility: visible;
     }
 
     /* ============================================================
@@ -1095,7 +1095,7 @@
   </style>
 </head>
 <body>
-  <div class="viewport">
+  <div class="viewport" id="gameRoot">
     <div class="app" id="app">
 
       <!-- 1. Team Rocket Opening Splash Screen -->
@@ -2388,6 +2388,7 @@
 
       const fsBtn = el('fullscreenBtn');
       const fsIcon = el('fsIcon');
+      const gameRoot = el('gameRoot');
       function updateFsIcon(isFs) {
         fsBtn.classList.toggle('fs-active', isFs);
         fsIcon.innerHTML = isFs
@@ -2395,34 +2396,49 @@
           : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
       }
       fsBtn.addEventListener('click', async () => {
-        const docEl = document.documentElement;
         const isNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        if (isNativeFs) {
-          try {
-            if (document.exitFullscreen) await document.exitFullscreen();
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-          } catch (_) {}
-          document.body.classList.remove('pseudo-fullscreen');
+        const isPseudoFs = gameRoot.classList.contains('pseudo-fullscreen');
+
+        if (isNativeFs || isPseudoFs) {
+          if (isNativeFs) {
+            try {
+              if (document.exitFullscreen) await document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            } catch (_) {}
+          }
+          gameRoot.classList.remove('pseudo-fullscreen');
           updateFsIcon(false);
           return;
         }
-        try {
-          if (docEl.requestFullscreen) {
-            await docEl.requestFullscreen();
-            updateFsIcon(true);
-            return;
-          }
-          if (docEl.webkitRequestFullscreen) {
-            docEl.webkitRequestFullscreen();
-            updateFsIcon(true);
-            return;
-          }
-        } catch (_) {}
-        const on = document.body.classList.toggle('pseudo-fullscreen');
-        updateFsIcon(on);
+
+        // Prefer native fullscreen on #gameRoot (never <html>), with safe pseudo-fullscreen fallback
+        const isAndroidWebView = /wv|Android.*Version\/\d+/i.test(navigator.userAgent || '');
+        if (!isAndroidWebView) {
+          try {
+            if (gameRoot.requestFullscreen) {
+              await gameRoot.requestFullscreen({ navigationUI: 'hide' });
+              updateFsIcon(true);
+              return;
+            }
+            if (gameRoot.webkitRequestFullscreen) {
+              gameRoot.webkitRequestFullscreen();
+              updateFsIcon(true);
+              return;
+            }
+          } catch (_) {}
+        }
+
+        gameRoot.classList.add('pseudo-fullscreen');
+        updateFsIcon(true);
       });
-      document.addEventListener('fullscreenchange', () => updateFsIcon(Boolean(document.fullscreenElement)));
-      document.addEventListener('webkitfullscreenchange', () => updateFsIcon(Boolean(document.webkitFullscreenElement)));
+      document.addEventListener('fullscreenchange', () => {
+        const active = Boolean(document.fullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
+        updateFsIcon(active);
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        const active = Boolean(document.webkitFullscreenElement) || gameRoot.classList.contains('pseudo-fullscreen');
+        updateFsIcon(active);
+      });
 
       function refreshStatsModal() {
         el('statWins').textContent = state.stats.wins;
