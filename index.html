@@ -49,7 +49,9 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
       overflow: hidden;
       background: var(--bg-outer);
       color: var(--text-main);
@@ -60,7 +62,10 @@
 
     .viewport {
       width: 100%;
+      height: 100vh;
       height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -71,7 +76,9 @@
       position: relative;
       width: 100%;
       max-width: 440px;
+      height: 100vh;
       height: 100dvh;
+      max-height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -83,21 +90,36 @@
       transform: translateZ(0);
     }
 
-    /* Fullscreen Mode (iOS Safari fallback + safe-area insets) */
+    /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari fallback) */
+    :fullscreen, ::backdrop {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-outer);
+    }
+    :fullscreen .viewport,
     body.pseudo-fullscreen .viewport {
       position: fixed;
       inset: 0;
       z-index: 9999;
-      height: 100dvh;
       width: 100vw;
-      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
     }
+    :fullscreen .app,
     body.pseudo-fullscreen .app {
       max-width: 100%;
       width: 100%;
-      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-height: 100dvh;
       border-left: none;
       border-right: none;
+      overflow: hidden;
     }
 
     /* ============================================================
@@ -324,7 +346,7 @@
     }
     .table-stamp-r {
       font-family: "Arial Black", Impact, system-ui, sans-serif;
-      font-size: 144px;
+      font-size: 136px;
       font-weight: 900;
       line-height: 0.88;
       color: rgba(185, 28, 28, 0.14);
@@ -496,7 +518,7 @@
     }
 
     /* ============================================================
-       3. TOP BAR (Safe left padding for iOS/modal overlays)
+       3. TOP BAR (Safe-area padding for notch/status bar)
        ============================================================ */
     .topbar {
       position: relative;
@@ -504,10 +526,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px 18px;
+      padding: max(8px, env(safe-area-inset-top)) 12px 8px 18px;
       background: rgba(0, 0, 0, 0.56);
       border-bottom: 1px solid var(--panel-border);
-      flex-shrink: 0;
+      flex: 0 0 auto;
     }
     .brand { display: flex; flex-direction: column; line-height: 1.15; }
     .brand-title { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
@@ -577,7 +599,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      flex-shrink: 0;
+      flex: 0 0 auto;
     }
     .dealer-row {
       width: 100%;
@@ -628,7 +650,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 102px;
+      min-height: 98px;
       transform: translateZ(0);
       will-change: transform;
     }
@@ -638,7 +660,7 @@
       position: relative;
       isolation: isolate;
       width: 68px;
-      height: 98px;
+      height: 96px;
       border-radius: 10px;
       background-color: #ffffff;
       background: #ffffff;
@@ -708,7 +730,7 @@
     /* ============================================================
        5. POKÉDEX ADVISOR
        ============================================================ */
-    .advisor-wrap { position: relative; z-index: 10; padding: 4px 12px; flex-shrink: 0; }
+    .advisor-wrap { position: relative; z-index: 10; padding: 4px 12px; flex: 0 0 auto; }
     .advisor-card {
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
@@ -734,7 +756,6 @@
     .advisor-badge.stand { background: rgba(244, 63, 94, 0.25); color: #fda4af; border-color: rgba(251, 113, 133, 0.65); }
     .advisor-badge.double { background: rgba(245, 158, 11, 0.25); color: #fde68a; border-color: rgba(250, 204, 21, 0.65); }
     .advisor-badge.split { background: rgba(148, 163, 184, 0.25); color: #f8fafc; border-color: rgba(226, 232, 240, 0.55); }
-    .advisor-badge.skip { background: rgba(244, 63, 94, 0.25); color: #fda4af; border-color: rgba(251, 113, 133, 0.65); }
 
     .advisor-summary {
       font-size: 10px;
@@ -765,18 +786,19 @@
     .v-sky { color: var(--sky); }
 
     /* ============================================================
-       6. PLAYER ZONE & BOTTOM BANKROLL/BETTING CONTROLS
+       6. PLAYER ZONE (flex: 1 1 auto; min-height: 0 so bottom bar NEVER clips)
        ============================================================ */
     .player-zone {
       position: relative;
       z-index: 10;
-      flex: 1;
+      flex: 1 1 auto;
       min-height: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: flex-end;
-      padding: 6px 12px 18px;
+      padding: 6px 12px 12px;
     }
     .center-aura {
       position: absolute;
@@ -894,11 +916,14 @@
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
 
+    /* ============================================================
+       7. FOOTER BANKROLL & CONTROLS (Pinned inside viewport)
+       ============================================================ */
     .footer {
       position: relative;
       z-index: 20;
-      padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
-      flex-shrink: 0;
+      padding: 0 12px max(12px, env(safe-area-inset-bottom));
+      flex: 0 0 auto;
     }
 
     .bankroll-bar {
@@ -922,8 +947,8 @@
 
     .chips-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
     .chip {
-      width: 50px;
-      height: 50px;
+      width: 48px;
+      height: 48px;
       border-radius: 9999px;
       border: 2px solid rgba(255, 255, 255, 0.9);
       display: flex;
@@ -968,7 +993,7 @@
     .btn {
       border: none;
       border-radius: 14px;
-      min-height: 56px;
+      min-height: 54px;
       padding: 12px 6px;
       font-size: 14px;
       font-weight: 900;
@@ -996,14 +1021,14 @@
     .btn-slate { background: linear-gradient(135deg, #334155, #1e293b); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); }
     .btn-danger { background: linear-gradient(135deg, #be123c, #881337); color: #fff; }
 
-    .ins-prompt { text-align: center; font-size: 12px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
-
-    /* Stats Modal */
+    /* ============================================================
+       8. MODALS (Stats & Team Rocket Bankrupt!)
+       ============================================================ */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
-      background: rgba(0, 0, 0, 0.74);
+      background: rgba(0, 0, 0, 0.78);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1017,6 +1042,42 @@
       border-radius: 16px;
       padding: 16px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.72);
+    }
+    .modal.bankrupt-modal {
+      border: 2px solid #ef4444;
+      background: radial-gradient(circle at 50% 0%, rgba(185, 28, 28, 0.28), #0d0e13 65%);
+      box-shadow: 0 0 40px rgba(220, 38, 38, 0.4), 0 20px 50px rgba(0, 0, 0, 0.85);
+      text-align: center;
+    }
+    .bankrupt-seal {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 8px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #1e293b, #7f1d1d);
+      border: 2px solid #ef4444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Arial Black", Impact, sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+      color: #f87171;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.55);
+    }
+    .bankrupt-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f87171;
+      text-shadow: 0 2px 10px rgba(220, 38, 38, 0.6);
+    }
+    .bankrupt-desc {
+      margin: 6px 0 12px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #cbd5e1;
     }
     .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
     .modal-title { font-size: 14px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
@@ -1063,7 +1124,6 @@
           <div class="table-markings">
             <span class="hl">Blackjack Pays 3 to 2</span>
             <span>Dealer Must Stand on All 17s</span>
-            <span>Insurance Pays 2 to 1</span>
           </div>
         </div>
       </div>
@@ -1182,15 +1242,6 @@
           </div>
         </div>
 
-        <!-- Insurance Controls -->
-        <div id="insuranceControls" class="hidden">
-          <div class="ins-prompt">Giovanni shows an Ace! Insurance costs ₽<span id="insuranceCost">0</span></div>
-          <div class="grid-2">
-            <button id="insuranceYesBtn" class="btn btn-amber" type="button">Insure</button>
-            <button id="insuranceNoBtn" class="btn btn-slate" type="button">Skip</button>
-          </div>
-        </div>
-
         <!-- Player Turn Controls -->
         <div id="playControls" class="hidden">
           <div class="grid-4">
@@ -1249,6 +1300,34 @@
         <button id="resetStatsBtn" class="btn btn-danger" type="button">Reset ₽10K</button>
         <button id="closeStatsBtn2" class="btn btn-slate" type="button">Close</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Team Rocket Bankrupt Modal -->
+  <div id="bankruptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bankrupt">
+    <div class="modal bankrupt-modal">
+      <div class="bankrupt-seal" aria-hidden="true">R</div>
+      <div class="bankrupt-title">BANKRUPT!</div>
+      <div class="bankrupt-desc">Giovanni wiped out your bankroll. Team Rocket sends their regards!</div>
+      <div class="modal-grid">
+        <div class="modal-stat">
+          <div class="modal-stat-k">Hands Played</div>
+          <div id="bkHands" class="modal-stat-v">0</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-k">Wins</div>
+          <div id="bkWins" class="modal-stat-v v-emerald">0</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-k">Blackjacks</div>
+          <div id="bkBJ" class="modal-stat-v v-amber">0</div>
+        </div>
+        <div class="modal-stat">
+          <div class="modal-stat-k">Best Streak</div>
+          <div id="bkBestStreak" class="modal-stat-v v-sky">0</div>
+        </div>
+      </div>
+      <button id="bankruptResetBtn" class="btn btn-deal" type="button" style="width: 100%;">Reset Balance (₽10,000)</button>
     </div>
   </div>
 
@@ -1350,7 +1429,7 @@
       const NUM_DECKS = 6;
       const TOTAL_CARDS = NUM_DECKS * 52;
       const RESHUFFLE_AT = Math.floor(TOTAL_CARDS * 0.25);
-      const STORAGE_KEY = 'pokejack_celadon_v7';
+      const STORAGE_KEY = 'pokejack_celadon_v8';
       const defaultStats = { wins: 0, losses: 0, pushes: 0, blackjacks: 0, streak: 0, bestStreak: 0 };
 
       let saved = {};
@@ -1366,7 +1445,6 @@
         phase: 'betting',
         currentBet: 0,
         lastBet: 500,
-        insuranceBet: 0,
         dealerHand: [],
         playerHands: [],
         activeHandIndex: 0,
@@ -1477,7 +1555,7 @@
       function getCounts(includeHiddenHole = true) {
         const counts = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 11: 0 };
         for (const c of state.shoe) counts[cardValue(c.rank)]++;
-        if (includeHiddenHole && (state.phase === 'playerTurn' || state.phase === 'insurance') && state.dealerHand[1]) {
+        if (includeHiddenHole && state.phase === 'playerTurn' && state.dealerHand[1]) {
           counts[cardValue(state.dealerHand[1].rank)]++;
         }
         let total = 0;
@@ -1845,7 +1923,7 @@
       }
 
       function clearRecHighlight() {
-        ['hitBtn', 'standBtn', 'doubleBtn', 'splitBtn', 'insuranceNoBtn'].forEach((id) => {
+        ['hitBtn', 'standBtn', 'doubleBtn', 'splitBtn'].forEach((id) => {
           const b = el(id);
           if (b) b.classList.remove('recommended');
         });
@@ -1871,21 +1949,6 @@
           return;
         }
         details.classList.remove('hidden');
-
-        if (state.phase === 'insurance') {
-          const { counts, total } = getCounts(true);
-          const tenPct = total ? Math.round((counts[10] / total) * 100) : 31;
-          badge.className = 'advisor-badge skip';
-          badge.textContent = 'SKIP';
-          summary.textContent = `10-card chance ${tenPct}% (need >33%)`;
-          el('statBust').textContent = '--%';
-          el('statImprove').textContent = '--%';
-          el('statDealerBust').textContent = '~17%';
-          el('statWinPct').textContent = '--%';
-          el('insuranceNoBtn').classList.add('recommended');
-          updateEdgeGlow('danger');
-          return;
-        }
 
         if (state.phase !== 'playerTurn' || !state.dealerHand[0]) {
           badge.className = 'advisor-badge';
@@ -1918,7 +1981,6 @@
 
       function updateControls() {
         el('bettingControls').classList.toggle('hidden', state.phase !== 'betting');
-        el('insuranceControls').classList.toggle('hidden', state.phase !== 'insurance');
         el('playControls').classList.toggle('hidden', state.phase !== 'playerTurn');
         el('roundOverControls').classList.toggle('hidden', state.phase !== 'roundOver');
 
@@ -1950,8 +2012,38 @@
 
       function hideBanner() { el('resultBanner').classList.add('hidden'); }
 
+      function showBankruptModal() {
+        const played = state.stats.wins + state.stats.losses + state.stats.pushes;
+        el('bkHands').textContent = played;
+        el('bkWins').textContent = state.stats.wins;
+        el('bkBJ').textContent = state.stats.blackjacks;
+        el('bkBestStreak').textContent = state.stats.bestStreak || 0;
+        el('bankruptModal').classList.remove('hidden');
+      }
+
+      function resetBalanceToTenK(resetAllStats = false) {
+        state.balance = 10000;
+        state.currentBet = 0;
+        if (resetAllStats) state.stats = { ...defaultStats };
+        state.phase = 'betting';
+        state.dealerHand = [];
+        state.playerHands = [];
+        hideBanner();
+        el('bankruptModal').classList.add('hidden');
+        el('dealerStatus').textContent = 'Ready to deal...';
+        saveState();
+        updateBankroll();
+        renderDealer(true, true);
+        renderPlayer(true);
+        updateControls();
+        updateAdvisor();
+        updateEdgeGlow('idle');
+        refreshStatsModal();
+        showToast('Balance reset to ₽10,000!');
+      }
+
       // ============================================================
-      // 7. GAME LOGIC (Strict Turn Sequencing + isAnimating Lock)
+      // 7. GAME LOGIC (Strict Turn Sequencing + No Insurance)
       // ============================================================
       function addChip(amount) {
         if (state.phase !== 'betting') return;
@@ -1977,7 +2069,6 @@
         state.phase = 'dealing';
         state.lastBet = state.currentBet;
         state.balance -= state.currentBet;
-        state.insuranceBet = 0;
         state.dealerHand = [];
         state.playerHands = [{
           cards: [drawCard()],
@@ -1997,16 +2088,7 @@
         const pEv = evaluateHand(state.playerHands[0].cards);
         const dEv = evaluateHand(state.dealerHand);
 
-        if (state.dealerHand[0].rank === 'A' && state.balance >= Math.floor(state.currentBet / 2)) {
-          state.phase = 'insurance';
-          el('insuranceCost').textContent = Math.floor(state.currentBet / 2).toLocaleString();
-          renderDealer(true, true);
-          renderPlayer(true);
-          updateControls();
-          updateAdvisor();
-          return;
-        }
-
+        // No insurance offered: if Giovanni or Player has natural Blackjack, settle immediately.
         if (pEv.isBlackjack || dEv.isBlackjack) {
           renderDealer(false, true);
           renderPlayer(true);
@@ -2017,41 +2099,6 @@
         state.phase = 'playerTurn';
         renderDealer(true, true);
         renderPlayer(true);
-        updateControls();
-        updateAdvisor();
-      }
-
-      function resolveInsurance(take) {
-        if (state.phase !== 'insurance') return;
-        const cost = Math.floor(state.currentBet / 2);
-        if (take) {
-          state.balance -= cost;
-          state.insuranceBet = cost;
-          AudioFX.chip();
-          pulseBankroll();
-          updateBankroll();
-        }
-        const dEv = evaluateHand(state.dealerHand);
-        const pEv = evaluateHand(state.playerHands[0].cards);
-
-        if (dEv.isBlackjack) {
-          if (state.insuranceBet > 0) {
-            state.balance += state.insuranceBet * 3;
-            showToast(`Insurance paid +₽${(state.insuranceBet * 2).toLocaleString()}!`);
-          }
-          settleRound(true);
-          return;
-        }
-
-        if (take) showToast('No Blackjack — insurance lost');
-        if (pEv.isBlackjack) {
-          settleRound(true);
-          return;
-        }
-
-        state.phase = 'playerTurn';
-        renderDealer(true);
-        renderPlayer();
         updateControls();
         updateAdvisor();
       }
@@ -2249,10 +2296,16 @@
           updateEdgeGlow('danger');
         }
 
+        state.currentBet = 0;
         saveState();
         updateBankroll();
         updateControls();
         updateAdvisor();
+
+        // Trigger Bankrupt Popup if balance hit ₽0
+        if (state.balance <= 0) {
+          setTimeout(() => showBankruptModal(), 550);
+        }
       }
 
       // ============================================================
@@ -2281,8 +2334,6 @@
       });
 
       el('dealBtn').addEventListener('click', startDeal);
-      el('insuranceYesBtn').addEventListener('click', () => resolveInsurance(true));
-      el('insuranceNoBtn').addEventListener('click', () => resolveInsurance(false));
       el('hitBtn').addEventListener('click', playerHit);
       el('standBtn').addEventListener('click', playerStand);
       el('doubleBtn').addEventListener('click', playerDouble);
@@ -2324,7 +2375,7 @@
         triggerMiniBurst();
         showToast(state.shiny ? 'Luxury Ball Shiny theme ON!' : 'Classic Team Rocket theme');
         saveState();
-        renderDealer(state.phase === 'playerTurn' || state.phase === 'insurance', true);
+        renderDealer(state.phase === 'playerTurn', true);
         renderPlayer(true);
       });
 
@@ -2389,24 +2440,8 @@
       });
       el('closeStatsBtn').addEventListener('click', () => el('statsModal').classList.add('hidden'));
       el('closeStatsBtn2').addEventListener('click', () => el('statsModal').classList.add('hidden'));
-      el('resetStatsBtn').addEventListener('click', () => {
-        state.balance = 10000;
-        state.stats = { ...defaultStats };
-        state.currentBet = 0;
-        state.phase = 'betting';
-        state.dealerHand = [];
-        state.playerHands = [];
-        hideBanner();
-        saveState();
-        updateBankroll();
-        renderDealer(true, true);
-        renderPlayer(true);
-        updateControls();
-        updateAdvisor();
-        updateEdgeGlow('idle');
-        refreshStatsModal();
-        showToast('Balance reset to ₽10,000!');
-      });
+      el('resetStatsBtn').addEventListener('click', () => resetBalanceToTenK(true));
+      el('bankruptResetBtn').addEventListener('click', () => resetBalanceToTenK(false));
 
       // ============================================================
       // 9. INIT
@@ -2424,6 +2459,10 @@
       updateControls();
       updateAdvisor();
       updateEdgeGlow('idle');
+
+      if (state.balance <= 0) {
+        showBankruptModal();
+      }
     });
   </script>
 </body>
