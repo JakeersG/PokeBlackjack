@@ -101,6 +101,7 @@
     }
 
     /* Fullscreen Mode (Android Chrome / Pixel 10 Pro + iOS Safari safe fallback) */
+    #app.pseudo-fullscreen,
     #gameRoot.pseudo-fullscreen,
     #gameRoot:fullscreen,
     #gameRoot:-webkit-full-screen {
@@ -2399,11 +2400,60 @@
           ? '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>'
           : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
       }
-      fsBtn.addEventListener('click', () => {
-        const isFs = !document.body.classList.contains('is-fullscreen');
-        document.body.classList.toggle('is-fullscreen', isFs);
-        el('app').classList.toggle('pseudo-fullscreen', isFs);
+      function getNativeFsEl() {
+        return document.fullscreenElement || document.webkitFullscreenElement || null;
+      }
+      function syncFsState() {
+        const isFs = Boolean(getNativeFsEl()) || document.body.classList.contains('is-fullscreen');
         updateFsIcon(isFs);
+      }
+      document.addEventListener('fullscreenchange', syncFsState);
+      document.addEventListener('webkitfullscreenchange', syncFsState);
+
+      fsBtn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const appEl = el('app');
+        const nativeFs = getNativeFsEl();
+        const isPseudo = document.body.classList.contains('is-fullscreen');
+
+        if (nativeFs || isPseudo) {
+          document.body.classList.remove('is-fullscreen');
+          appEl.classList.remove('pseudo-fullscreen');
+          if (nativeFs) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (exit) {
+              try {
+                const p = exit.call(document);
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+              } catch (_) {}
+            }
+          }
+          updateFsIcon(false);
+        } else {
+          const req = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (req) {
+            try {
+              const p = req.call(root);
+              if (p && typeof p.then === 'function') {
+                p.then(() => updateFsIcon(true)).catch(() => {
+                  document.body.classList.add('is-fullscreen');
+                  appEl.classList.add('pseudo-fullscreen');
+                  updateFsIcon(true);
+                });
+              } else {
+                updateFsIcon(true);
+              }
+            } catch (_) {
+              document.body.classList.add('is-fullscreen');
+              appEl.classList.add('pseudo-fullscreen');
+              updateFsIcon(true);
+            }
+          } else {
+            document.body.classList.add('is-fullscreen');
+            appEl.classList.add('pseudo-fullscreen');
+            updateFsIcon(true);
+          }
+        }
         try { window.scrollTo(0, 0); } catch (_) {}
       });
 
